@@ -1,5 +1,12 @@
 version: 2
 updates:
+- package-ecosystem: github-actions
+  directory: /
+  target-branch: master
+  schedule:
+    interval: weekly
+  labels:
+  - ok-to-test
 - package-ecosystem: docker
   directory: /
   target-branch: master

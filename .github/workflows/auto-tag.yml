@@ -1,0 +1,45 @@
+name: Auto-tag release branches
+
+on:
+  push:
+    branches:
+      - 'release-1.*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run without creating or pushing the tag'
+        type: boolean
+        default: true
+
+# Deny all permissions by default; grant only what the job needs.
+permissions: {}
+
+# Queue back-to-back merges on the same release branch so two runs don't race
+# and compute the same tag.
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Fetch full history and tags
+          persist-credentials: true # Needed for `git push` with GITHUB_TOKEN
+
+      - name: Configure Git User
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run auto-tag script
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          CONFIRM: "true"
+          FORCE_BRANCH: ${{ github.ref_name }}
+        run: ./hack/auto-tag.sh
